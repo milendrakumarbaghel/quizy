@@ -12,14 +12,15 @@ const QuizPage = () => {
         quiz,
         answers,
         currentQuestionIndex,
-        selectAnswer,
         nextQuestion,
         previousQuestion,
         submitQuiz,
+        updateAnswer,
         timerSeconds,
         timerDuration,
         autoSubmitted,
         status,
+        QUESTION_TYPES,
     } = useQuiz();
 
     const [submitError, setSubmitError] = useState(null);
@@ -30,10 +31,35 @@ const QuizPage = () => {
 
     const question = quiz.questions[currentQuestionIndex];
     const totalQuestions = quiz.questions.length;
+    const currentAnswer = answers[question.id] ?? { optionIds: [], textAnswer: "" };
+
+    const isChoiceQuestion =
+        question.type === QUESTION_TYPES.SINGLE_CHOICE || question.type === QUESTION_TYPES.MULTIPLE_CHOICE;
 
     const answeredCount = useMemo(
-        () => quiz.questions.filter((q) => Boolean(answers[q.id])).length,
-        [answers, quiz.questions]
+        () =>
+            quiz.questions.filter((q) => {
+                const entry = answers[q.id];
+
+                if (!entry) {
+                    return false;
+                }
+
+                if (q.type === QUESTION_TYPES.TEXT) {
+                    return Boolean(entry.textAnswer && entry.textAnswer.trim());
+                }
+
+                if (!Array.isArray(entry.optionIds) || entry.optionIds.length === 0) {
+                    return false;
+                }
+
+                if (q.type === QUESTION_TYPES.SINGLE_CHOICE) {
+                    return entry.optionIds.length === 1;
+                }
+
+                return entry.optionIds.length > 0;
+            }).length,
+        [QUESTION_TYPES.MULTIPLE_CHOICE, QUESTION_TYPES.SINGLE_CHOICE, QUESTION_TYPES.TEXT, answers, quiz.questions]
     );
 
     const canSubmit = answeredCount === totalQuestions;
@@ -44,7 +70,25 @@ const QuizPage = () => {
             return;
         }
 
-        selectAnswer(question.id, optionId);
+        if (question.type === QUESTION_TYPES.SINGLE_CHOICE) {
+            updateAnswer(question.id, { optionIds: [optionId], textAnswer: currentAnswer.textAnswer });
+            return;
+        }
+
+        if (question.type === QUESTION_TYPES.MULTIPLE_CHOICE) {
+            const set = new Set(currentAnswer.optionIds ?? []);
+            if (set.has(optionId)) {
+                set.delete(optionId);
+            } else {
+                set.add(optionId);
+            }
+
+            updateAnswer(question.id, { optionIds: Array.from(set), textAnswer: currentAnswer.textAnswer });
+        }
+    };
+
+    const handleTextChange = (event) => {
+        updateAnswer(question.id, { optionIds: [], textAnswer: event.target.value });
     };
 
     const handleSubmit = async () => {
@@ -82,18 +126,39 @@ const QuizPage = () => {
                     <div className="flex flex-col gap-3">
                         <span className="text-xs font-semibold uppercase tracking-widest text-brand">Question</span>
                         <h3 className="text-2xl font-semibold text-white md:text-3xl">{question.text}</h3>
+                        <span className="inline-flex w-fit items-center rounded-full border border-brand/40 bg-brand/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-brand">
+                            {question.type.replace("_", " ")}
+                        </span>
                     </div>
-                    <div className="grid gap-4">
-                        {question.options.map((option) => (
-                            <OptionCard
-                                key={option.id}
-                                option={option}
-                                isSelected={answers[question.id] === option.id}
-                                onSelect={handleOptionSelect}
+                    {isChoiceQuestion ? (
+                        <div className="grid gap-4">
+                            {question.options.map((option) => (
+                                <OptionCard
+                                    key={option.id}
+                                    option={option}
+                                    isSelected={currentAnswer.optionIds?.includes(option.id)}
+                                    onSelect={handleOptionSelect}
+                                    disabled={status === "submitting" || status === "auto-submitting"}
+                                    multiSelect={question.type === QUESTION_TYPES.MULTIPLE_CHOICE}
+                                />
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="flex flex-col gap-2">
+                            <label htmlFor="text-answer" className="text-sm font-medium text-slate-300">
+                                Your answer
+                            </label>
+                            <textarea
+                                id="text-answer"
+                                className="min-h-[150px] rounded-2xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-slate-100 focus:border-brand focus:outline-none"
+                                placeholder="Type your answer here (max 300 characters)"
+                                maxLength={300}
+                                value={currentAnswer.textAnswer ?? ""}
+                                onChange={handleTextChange}
                                 disabled={status === "submitting" || status === "auto-submitting"}
                             />
-                        ))}
-                    </div>
+                        </div>
+                    )}
                 </section>
 
                 {submitError && (

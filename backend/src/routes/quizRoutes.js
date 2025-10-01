@@ -2,6 +2,7 @@ const express = require("express");
 const {
     listQuizzes,
     createQuiz,
+    deleteQuiz,
     addQuestionToQuiz,
     getQuizQuestions,
     gradeQuiz,
@@ -22,6 +23,20 @@ router.post("/", async (req, res, next) => {
     try {
         const quiz = await createQuiz(req.body ?? {});
         res.status(201).json(quiz);
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.delete("/:quizId", async (req, res, next) => {
+    try {
+        const { quizId } = req.params;
+        const result = await deleteQuiz(quizId);
+        res.status(200).json({
+            success: true,
+            message: "Quiz deleted",
+            data: result,
+        });
     } catch (error) {
         next(error);
     }

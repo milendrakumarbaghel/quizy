@@ -197,6 +197,33 @@ const createQuiz = async (payload) => {
     return quiz;
 };
 
+const deleteQuiz = async (quizId) => {
+    if (typeof quizId !== "string" || !quizId.trim()) {
+        throw new AppError("Quiz id is required", 400);
+    }
+
+    const quiz = await prisma.quiz.findUnique({
+        where: { id: quizId },
+        include: { _count: { select: { questions: true } } },
+    });
+
+    if (!quiz) {
+        throw new AppError("Quiz not found", 404);
+    }
+
+    await prisma.$transaction([
+        prisma.option.deleteMany({ where: { question: { quizId } } }),
+        prisma.question.deleteMany({ where: { quizId } }),
+        prisma.quiz.delete({ where: { id: quizId } }),
+    ]);
+
+    return {
+        id: quiz.id,
+        title: quiz.title,
+        removedQuestions: quiz._count.questions,
+    };
+};
+
 const validateQuestionPayload = (payload) => {
     if (!payload || typeof payload !== "object") {
         throw new AppError("Question payload is required", 400);
@@ -403,6 +430,7 @@ module.exports = {
     getQuizQuestions,
     listQuizzes,
     createQuiz,
+    deleteQuiz,
     addQuestionToQuiz,
     gradeQuiz,
     validateQuestionPayload,

@@ -15,6 +15,7 @@ A full-stack quiz experience where users can tackle a timed five-question quiz, 
 - Timed quiz experience with automatic submission when time expires.
 - Detailed results page highlighting correct vs. incorrect responses.
 - Protected routing to guard the quiz flow and results page.
+- In-browser admin panel to create and delete quizzes, plus author questions.
 
 ## Getting started
 
@@ -40,6 +41,7 @@ The API will default to `http://localhost:4000`. Key endpoints:
 - `GET /api/health`
 - `GET /api/quizzes` — list quizzes with question counts.
 - `POST /api/quizzes` — create a quiz (`{ "title": "JavaScript Basics" }`).
+- `DELETE /api/quizzes/:quizId` — remove a quiz and all of its questions.
 - `POST /api/quizzes/:quizId/questions` — add a question. Example payload:
 
   ```json
@@ -83,6 +85,7 @@ npm run dev
 ```
 
 The Vite dev server runs on `http://localhost:5173` and proxies API calls to the backend URL configured via `VITE_API_URL`.
+Head to `/manage` to create new quizzes and questions; start quizzes from the homepage once they exist.
 
 ## Testing
 

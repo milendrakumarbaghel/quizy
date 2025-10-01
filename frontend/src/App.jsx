@@ -4,6 +4,7 @@ import ProtectedRoute from "./routes/ProtectedRoute.jsx";
 import StartPage from "./pages/StartPage.jsx";
 import QuizPage from "./pages/QuizPage.jsx";
 import ResultsPage from "./pages/ResultsPage.jsx";
+import ManageQuizPage from "./pages/ManageQuizPage.jsx";
 
 const App = () => (
     <Routes>
@@ -24,6 +25,7 @@ const App = () => (
                 </ProtectedRoute>
             }
         />
+        <Route path="/manage" element={<ManageQuizPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
 );

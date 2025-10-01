@@ -5,6 +5,7 @@ const variants = {
     primary: "bg-brand text-white hover:bg-brand-dark disabled:bg-slate-600",
     secondary: "bg-slate-800 text-white hover:bg-slate-700 disabled:bg-slate-700",
     ghost: "bg-transparent text-slate-100 hover:bg-slate-800/70",
+    danger: "bg-red-600 text-white hover:bg-red-500 disabled:bg-red-900/60",
 };
 
 const Button = ({ type = "button", variant = "primary", className = "", disabled, ...props }) => {
